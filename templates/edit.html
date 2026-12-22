@@ -2,31 +2,36 @@
 
 {% block main %}
 <div class="container-fluid">
-  <form action="{{ url_for('edit', task_id=task_id) }}" method="post">
+  <form action="{{ url_for('edit', task_id=task_id) }}" method="POST" data-testid="edit-task-form">
     {{ form.csrf_token }}
-    <div class="row">
-      <div class="col">
-        <h3>Edit Task</h3>
-        <div class="col">
-          {{ form.title(class="form-control", value=form.title.data) }}
-        </div>
-      </div>
+    <div class="form-group">
+      <h3>Edit Task</h3>
+      {{ form.title(class="form-control", id="title", data_testid="task-title-input") }}
+      {% for error in form.title.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}
+    </div>
+    <div class="form-group">
+      <h3>Edit Desc</h3>
+      {{ form.desc(class="form-control", id="desc", data_testid="task-desc-input") }}
+      {% for error in form.desc.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}
+    </div>
+    <div class="form-group">
+      {{ form.status.label(for="status") }}
+      {{ form.status(class="form-control", id="status", data_testid="task-status-select") }}
+    </div>
+    <div class="form-group">
+      {{ form.priority.label(for="priority") }}
+      {{ form.priority(class="form-control", id="priority", data_testid="task-priority-select") }}
+    </div>
+    <div class="form-group">
+      {{ form.due_date.label(for="due_date") }}
+      {{ form.due_date(class="form-control", id="due_date", data_testid="task-due-date-input") }}
+      {% for error in form.due_date.errors %}<small class="text-danger d-block">{{ error }}</small>{% endfor %}
     </div>
     <div class="row">
       <div class="col">
-        <h3>Edit Desc</h3>
-        <div class="col">
-          {{ form.desc(class="form-control") }}
-        </div>
-      </div>
-    </div>
-    <br>
-    <div class="row">
-      <div class="col">
-        {{ form.submit(class="btn btn-primary") }}
+        {{ form.submit(class="btn btn-primary", id="edit-task-submit", data_testid="edit-task-submit") }}
       </div>
     </div>
   </form>
 </div>
-
 {% endblock %}
