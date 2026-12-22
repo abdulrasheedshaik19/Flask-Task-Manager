@@ -48,3 +48,92 @@ To run the project:
 - Flask: A micro web framework for Python.
 - Flask-WTF: An integration of the WTForms library for Flask.
 - SQLAlchemy: A SQL toolkit and Object-Relational Mapping (ORM) library.
+
+## Setup
+
+Create and activate a virtual environment, then install the dependencies.
+
+Windows (PowerShell):
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+macOS / Linux:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### Configuration
+
+The app reads `SECRET_KEY` from the environment. If it is not set, a **DEV-ONLY fallback key** is used and a warning is logged. That fallback is public and **unsafe for production**; always set your own key outside local development.
+
+Windows (PowerShell):
+
+```powershell
+$env:SECRET_KEY = "change-me-to-a-long-random-string"
+```
+
+macOS / Linux:
+
+```bash
+export SECRET_KEY="change-me-to-a-long-random-string"
+```
+
+## Database setup
+
+The SQLite database file is created under `instance/` (for example `instance/data.db`). The scripts below derive the path from the app configuration.
+
+- **New install:** create the tables (safe to run repeatedly):
+
+  ```powershell
+  python init_db.py
+  ```
+
+- **Existing database** (created before the status, priority and due date fields): add the missing columns:
+
+  ```powershell
+  python migrate_db.py
+  ```
+
+  `migrate_db.py` is idempotent. It first copies the database file to a timestamped `.bak` file next to it, checks the columns with `PRAGMA table_info`, adds only the missing `status`, `priority` and `due_date` columns, keeps existing rows (defaults: `status='todo'`, `priority='medium'`, no due date) and prints what it did.
+
+## Run
+
+```powershell
+python app.py
+```
+
+The app is served at http://localhost:5000.
+
+The task list supports search (`q`), status filter (`status`) and pagination (`page`), for example `http://localhost:5000/?q=report&status=todo&page=2`.
+
+## Build
+
+There is no compile step; this is a plain Python/Flask application. The release artefact is a zip of the app source, templates, requirements, DB scripts and this README, written to `dist/flask-task-manager-v1.zip`.
+
+## Test
+
+Install the test tools, then run pytest. The browser tests use Playwright. They start their own throwaway copy of the app on a free port with a temporary SQLite file, so they do not touch your `instance/data.db` and the dev server does not need to be running.
+
+```powershell
+pip install -r requirements.txt -r requirements-test.txt
+playwright install chromium
+pytest tests/e2e --html=reports/test-report.html --self-contained-html --junitxml=reports/junit.xml
+```
+
+If the Chromium download is blocked on your network, use an installed browser instead, for example `pytest tests/e2e --browser-channel msedge`.
+
+UI elements expose stable `data-testid` attributes for Playwright, for example `add-task-submit`, `edit-task-submit`, `delete-task-confirm`, `search-submit`, `task-search-input`, `status-filter-select`, `pagination-next`, `pagination-prev` and `pagination-page-<n>`.
+
+## Architecture
+
+- [Architecture](https://epam-team-iww3jyyl.atlassian.net/wiki/spaces/FlaskTaskM/pages/7274497/Flask+Task+Manager+-+Architecture)
+- [High Level Design](https://epam-team-iww3jyyl.atlassian.net/wiki/spaces/FlaskTaskM/pages/7241731/Flask+Task+Manager+-+High+Level+Design)
+- [Low Level Design](https://epam-team-iww3jyyl.atlassian.net/wiki/spaces/FlaskTaskM/pages/7307265/Flask+Task+Manager+-+Low+Level+Design)
+- [Wireframes](https://epam-team-iww3jyyl.atlassian.net/wiki/spaces/FlaskTaskM/pages/7241730/Flask+Task+Manager+-+Wireframes)
