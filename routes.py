@@ -1,11 +1,13 @@
 from app import app, db
 from flask import render_template, redirect, url_for, flash, request
 import forms
-from models import Task
+from models import Task, STATUS_CHOICES
 from datetime import datetime, timezone
 from sqlalchemy.exc import IntegrityError
 
 DUPLICATE_TITLE_MESSAGE = 'Title already exists. Please choose another.'
+PER_PAGE = 5
+VALID_STATUSES = {value for value, _ in STATUS_CHOICES}
 
 
 def _today():
@@ -15,8 +17,35 @@ def _today():
 @app.route('/')
 @app.route('/index')
 def index():
-    tasks = Task.query.all()
-    return render_template('index.html',current_title='Custom Title',tasks=tasks)
+    q = request.args.get('q', '').strip()
+    status = request.args.get('status', '').strip()
+    page = request.args.get('page', 1, type=int)
+
+    query = Task.query
+    if q:
+        query = query.filter(
+            db.or_(
+                Task.title.icontains(q, autoescape=True),
+                Task.desc.icontains(q, autoescape=True),
+            )
+        )
+    if status in VALID_STATUSES:
+        query = query.filter(Task.status == status)
+    else:
+        status = ''
+
+    pagination = query.order_by(Task.id).paginate(
+        page=page, per_page=PER_PAGE, error_out=False
+    )
+    return render_template(
+        'index.html',
+        current_title='Custom Title',
+        tasks=pagination.items,
+        pagination=pagination,
+        q=q,
+        status=status,
+        status_choices=STATUS_CHOICES,
+    )
 
 @app.route('/add',methods=['GET','POST'])
 def add():
