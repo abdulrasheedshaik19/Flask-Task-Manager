@@ -115,17 +115,19 @@ The task list supports search (`q`), status filter (`status`) and pagination (`p
 
 ## Build
 
-There is no build step; this is a plain Python/Flask application.
+There is no compile step; this is a plain Python/Flask application. The release artefact is a zip of the app source, templates, requirements, DB scripts and this README, written to `dist/flask-task-manager-v1.zip`.
 
 ## Test
 
-Install the test tools, then run pytest. Browser tests use Playwright and expect the app running at http://localhost:5000.
+Install the test tools, then run pytest. The browser tests use Playwright. They start their own throwaway copy of the app on a free port with a temporary SQLite file, so they do not touch your `instance/data.db` and the dev server does not need to be running.
 
 ```powershell
-pip install pytest playwright
-playwright install
-pytest
+pip install -r requirements.txt -r requirements-test.txt
+playwright install chromium
+pytest tests/e2e --html=reports/test-report.html --self-contained-html --junitxml=reports/junit.xml
 ```
+
+If the Chromium download is blocked on your network, use an installed browser instead, for example `pytest tests/e2e --browser-channel msedge`.
 
 UI elements expose stable `data-testid` attributes for Playwright, for example `add-task-submit`, `edit-task-submit`, `delete-task-confirm`, `search-submit`, `task-search-input`, `status-filter-select`, `pagination-next`, `pagination-prev` and `pagination-page-<n>`.
 
