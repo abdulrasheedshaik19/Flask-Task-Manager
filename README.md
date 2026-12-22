@@ -9,7 +9,7 @@ The project includes several files and directories:
 
 ### app.py
 
-This is the main Python script that initializes the Flask application. It configures the secret key and database URI, sets up the SQLAlchemy database, and imports the routes from the `routes.py` file. The Flask app is run with debugging enabled when this script is executed.
+This is the main Python script that initializes the Flask application. It configures the secret key and database URI, sets up the SQLAlchemy database, and imports the routes from the `routes.py` file. When this script is executed directly, the app runs with debug mode off on `0.0.0.0:5000`. `SECRET_KEY` is read from the environment (see [Configuration](#configuration)).
 
 ### forms.py
 
@@ -17,7 +17,7 @@ This file defines Flask-WTF forms used in the application for user input. It inc
 
 ### models.py
 
-The `models.py` file defines the database model used in the application. It includes a `Task` class with attributes such as `id`, `title`, `date`, and `desc` to represent tasks. This class is used for creating and querying the database.
+The `models.py` file defines the database model used in the application. It includes a `Task` class with the attributes `id`, `title` (unique, max 100 characters), `date`, `desc` (max 1000 characters), `status` (`todo`, `in_progress` or `done`), `priority` (`low`, `medium` or `high`) and an optional `due_date`. This class is used for creating and querying the database.
 
 ### routes.py
 
@@ -32,6 +32,27 @@ Several HTML templates are used to render the web pages. They include:
 - **delete.html:** The template for confirming task deletion.
 - **edit.html:** The template for editing an existing task.
 - **index.html:** The main page displaying the list of tasks.
+
+### init_db.py and migrate_db.py
+
+`init_db.py` creates the tables if they are missing and is safe to run repeatedly. `migrate_db.py` upgrades an existing SQLite database in place (see [Database setup](#database-setup)).
+
+## Features
+
+- Add, edit and delete tasks, each with a title, description, status, priority and optional due date.
+- Search tasks by title or description, filter by status, and page through the list (5 tasks per page). Search and filter parameters are kept when moving between pages. An empty-state message is shown when nothing matches.
+- Duplicate titles are rejected with a flash message instead of an error page.
+- Deleting is a two-step action: the confirmation page is a GET and only a POST deletes the task.
+- Forms are protected with CSRF tokens.
+
+## Routes
+
+| Route | Methods | Behaviour |
+|---|---|---|
+| `/` and `/index` | GET | Task list. Query parameters: `q` (search), `status` (`todo`, `in_progress`, `done`; other values are ignored) and `page`. |
+| `/add` | GET, POST | Add form. Required: `title`, `desc`. Optional: `status`, `priority`, `due_date` (`YYYY-MM-DD`). |
+| `/edit/<int:task_id>` | GET, POST | Edit form pre-filled from the task. An unknown id redirects to the list with "Task not found". The task's `date` is set to the day of the edit. |
+| `/delete/<int:task_id>` | GET, POST | GET shows the confirmation page, POST deletes. An unknown id redirects to the list with "Task not found". |
 
 ## Usage
 
@@ -137,3 +158,32 @@ UI elements expose stable `data-testid` attributes for Playwright, for example `
 - [High Level Design](https://epam-team-iww3jyyl.atlassian.net/wiki/spaces/FlaskTaskM/pages/7241731/Flask+Task+Manager+-+High+Level+Design)
 - [Low Level Design](https://epam-team-iww3jyyl.atlassian.net/wiki/spaces/FlaskTaskM/pages/7307265/Flask+Task+Manager+-+Low+Level+Design)
 - [Wireframes](https://epam-team-iww3jyyl.atlassian.net/wiki/spaces/FlaskTaskM/pages/7241730/Flask+Task+Manager+-+Wireframes)
+
+All pages are in the Confluence space `FlaskTaskM`.
+
+## Project tracking
+
+- Jira project: `EPMCDMETST` (label `flask-capstone`).
+- Epic: `EPMCDMETST-82425` (Flask Task Manager enhancements).
+
+| Story | Summary | Sub-tasks (Backend, Frontend, DB, Tests) |
+|---|---|---|
+| `EPMCDMETST-82436` | Hardening and bug fixes (config, delete route, duplicate titles, requirements hygiene) | `82439`, `82440`, `82441`, `82442` |
+| `EPMCDMETST-82437` | Task status, priority and due date + DB init/migration scripts | `82443`, `82444`, `82445`, `82446` |
+| `EPMCDMETST-82438` | Search, filter and pagination on task list | `82447`, `82448`, `82449`, `82450` |
+
+`EPMCDMETST-82433` ("TEST - delete me") is unrelated and out of scope.
+
+- Branch: `feature/flask-enhancements-v1`.
+- Pull request: none opened yet. Branch comparison with `main`: https://github.com/abdulrasheedshaik19/Flask-Task-Manager/compare/main...feature/flask-enhancements-v1
+- Issue key table and run notes: [docs/capstone-context.md](docs/capstone-context.md). Implementation guide: [docs/dev-handoff.md](docs/dev-handoff.md).
+
+## Test results
+
+Latest recorded run: 16 Playwright tests, 16 passed, 0 failed (run against Microsoft Edge with `--browser-channel msedge` because the Chromium download was blocked). The report files label the engine as `chromium`.
+
+- [reports/junit.xml](https://github.com/abdulrasheedshaik19/Flask-Task-Manager/blob/feature/flask-enhancements-v1/reports/junit.xml)
+- [reports/test-report.html](https://github.com/abdulrasheedshaik19/Flask-Task-Manager/blob/feature/flask-enhancements-v1/reports/test-report.html)
+- Build artefact: [dist/flask-task-manager-v1.zip](https://github.com/abdulrasheedshaik19/Flask-Task-Manager/blob/feature/flask-enhancements-v1/dist/flask-task-manager-v1.zip)
+
+Not covered by automated tests: the `SECRET_KEY` fallback, a CSRF negative case, `init_db.py` rerun safety, and `migrate_db.py` adding columns to an old-schema database.
