@@ -1,57 +1,83 @@
 from app import app, db
-from flask import render_template, redirect, url_for, flash, get_flashed_messages
+from flask import render_template, redirect, url_for, flash, request
 import forms
 from models import Task
-from datetime import datetime
+from datetime import datetime, timezone
+from sqlalchemy.exc import IntegrityError
+
+DUPLICATE_TITLE_MESSAGE = 'Title already exists. Please choose another.'
+
+
+def _today():
+    return datetime.now(timezone.utc).date()
+
 
 @app.route('/')
 @app.route('/index')
 def index():
     tasks = Task.query.all()
     return render_template('index.html',current_title='Custom Title',tasks=tasks)
-    
+
 @app.route('/add',methods=['GET','POST'])
 def add():
     form = forms.AddTaskForm()
     if form.validate_on_submit():
-        t = Task(title=form.title.data, date=datetime.utcnow(), desc=form.desc.data)
+        t = Task(
+            title=form.title.data,
+            date=_today(),
+            desc=form.desc.data,
+            status=form.status.data,
+            priority=form.priority.data,
+            due_date=form.due_date.data,
+        )
         db.session.add(t)
-        db.session.commit()
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            flash(DUPLICATE_TITLE_MESSAGE)
+            return render_template('add.html', form=form)
         flash('Task added to the database')
         return redirect(url_for('index'))
     return render_template('add.html',form=form)
 
 @app.route('/edit/<int:task_id>',methods=['GET','POST'])
 def edit(task_id):
-    task = Task.query.get(task_id)
-    form = forms.AddTaskForm()
-    if task:
-        if form.validate_on_submit():
-            task.title = form.title.data
-            task.desc = form.desc.data
-            task.date = datetime.utcnow()
-            db.session.commit()
-            flash('Task has been edited')
-            return redirect(url_for('index'))
-        form.title.data = task.title
-        form.desc.data = task.desc
-        return render_template('edit.html',form=form, task_id=task_id)
-    else:
+    task = db.session.get(Task, task_id)
+    if not task:
         flash('Task not found')
-    return redirect(url_for('index'))
+        return redirect(url_for('index'))
 
-@app.route('/delete=/<int:task_id>',methods=['GET','POST'])
+    form = forms.AddTaskForm(obj=task)
+    if form.validate_on_submit():
+        task.title = form.title.data
+        task.desc = form.desc.data
+        task.status = form.status.data
+        task.priority = form.priority.data
+        task.due_date = form.due_date.data
+        task.date = _today()
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            flash(DUPLICATE_TITLE_MESSAGE)
+            return render_template('edit.html', form=form, task_id=task_id)
+        flash('Task has been edited')
+        return redirect(url_for('index'))
+    return render_template('edit.html',form=form, task_id=task_id)
+
+@app.route('/delete/<int:task_id>',methods=['GET','POST'])
 def delete(task_id):
-    task = Task.query.get(task_id)
-    form = forms.DeleteTaskForm()
-    if task:
-        if form.validate_on_submit():
-            db.session.delete(task)
-            db.session.commit()
-            flash('Task has been deleted')
-            return redirect(url_for('index'))
-
-        return render_template('delete.html',form=form, task_id=task_id, title=task.title)
-    else:
+    task = db.session.get(Task, task_id)
+    if not task:
         flash('Task not found')
-    return redirect(url_for('index'))
+        return redirect(url_for('index'))
+
+    form = forms.DeleteTaskForm()
+    if request.method == 'POST' and form.validate_on_submit():
+        db.session.delete(task)
+        db.session.commit()
+        flash('Task has been deleted')
+        return redirect(url_for('index'))
+
+    return render_template('delete.html',form=form, task_id=task_id, title=task.title)
