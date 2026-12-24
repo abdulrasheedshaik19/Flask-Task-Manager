@@ -1,0 +1,377 @@
+assistants:
+  - id: assistant_1
+    assistant_id: 0a908e04-b421-4d19-8aff-5cddbe43a329
+  - id: assistant_2
+    assistant_id: 3311b628-50a1-4318-8eac-c137a97644bf
+  - id: assistant_3
+    assistant_id: 20f25471-782b-41a2-a5b3-5a468603f292
+  - id: assistant_4
+    assistant_id: 5a0bf830-42c4-4b70-8e0a-1566bef9b754
+  - id: assistant_5
+    assistant_id: cb5149eb-4ffb-423c-98c1-d52f789abce3
+  - id: assistant_6
+    assistant_id: 66d934e9-80ab-4c5f-af4c-593add844221
+  - id: assistant_7
+    assistant_id: 5a460d3d-df65-4c18-9df2-8b4e0749dda3
+  - id: assistant_8
+    assistant_id: d0471b68-9f65-4842-a36d-02dd90c42598
+
+states:
+  - id: Ba_assistant
+    assistant_id: assistant_1
+    task: |
+      [WORKFLOW MODE - GAP ANALYSIS ONLY] Analyze the Flask Task Manager at
+      https://github.com/abdulrasheedshaik19/Flask-Task-Manager (base branch: main).
+      Read app.py, routes.py, models.py, forms.py, requirements.txt and templates/. JIRA project EPMCDMETST is a large shared project:
+      only look at issues with the label flask-capstone and ignore all others.
+      Identify functional, security, UX and technical-debt gaps. Output a table with:
+      ID (GAP-1..), Category, Description, Value (H/M/L), Effort (H/M/L), Priority.
+      The template files may be returned with their HTML tags stripped by the file reader. Do not report missing form tags, missing
+      html/body tags or broken links as gaps unless you are certain from the raw file content.
+      Then recommend the TOP 3 enhancements that are realistic for a small capstone.
+      Do NOT create or modify anything in JIRA or Git in this step. Do not invent files you did not read.
+      If you are blocked, do not ask the human a question. Output a section titled BLOCKED with the exact error message and the step that failed, then stop.
+    next:
+      state_id: Requirement_assistant
+    output_schema: ''
+    interrupt_before: false
+    finish_iteration: false
+    resolve_dynamic_values_in_prompt: true
+    result_as_human_message: true
+  - id: Requirement_assistant
+    assistant_id: assistant_1
+    task: |
+      [WORKFLOW MODE - REQUIREMENTS] The gap analysis above was reviewed by a human. Use EXACTLY this approved scope,
+      identified by description (not by GAP number):
+      Story 1 - Hardening and bug fixes: (a) read SECRET_KEY from an environment variable instead of the hardcoded value in app.py,
+      (b) friendly handling and a clear message for duplicate task titles (title is unique=True and currently causes an unhandled error),
+      (c) change the delete route from /delete=/<task_id> to /delete/<task_id> and update url_for usage,
+      (d) clean requirements.txt (remove wtforms.validators and datetime, which are not installable packages).
+      Story 2 - Task status, priority and due date: add these fields to the Task model, forms and templates, resolve the
+      Date versus datetime inconsistency on the date column, and provide init_db.py and an idempotent SQLite migration script migrate_db.py.
+      Story 3 - Search, filter and pagination on the task list (replace Task.query.all() in index()).
+      Excluded (future work, do not create issues): authentication and authorization, app-factory refactor, Flask-Migrate/Alembic tooling,
+      and any finding about template markup, missing form tags, CSRF or broken links (unverified).
+
+      VERIFIED JIRA FACTS (do not look these up again):
+      - Project key: EPMCDMETST
+      - The Epic ALREADY EXISTS: EPMCDMETST-82425 (https://jiraeu.epam.com/browse/EPMCDMETST-82425). Do NOT create another Epic.
+        You may add the label flask-capstone to this one issue if it is missing. Do not change anything else on it.
+      - Issue type IDs: Story = 7, Task = 3, Sub-task = 5.
+      - Epic Link field: customfield_14500. Set it to the plain Epic key string "EPMCDMETST-82425".
+      - Create issues with POST /rest/api/2/issue. Do NOT call Create Meta or any field-discovery endpoint.
+      - Label flask-capstone is created automatically when included.
+
+      STEPS:
+      1. Search: project = EPMCDMETST AND labels = "flask-capstone" AND issuetype in (Story, Sub-task). Reuse any existing
+         Stories and Sub-tasks that match the three Stories below instead of creating duplicates.
+      2. Create the missing Stories (issue type id 7), label flask-capstone, one per Story above, each with a description and
+         Given/When/Then acceptance criteria. Set customfield_14500 = "EPMCDMETST-82425".
+         If Epic Link is rejected, report the exact error and continue without it.
+      3. For each Story, create the missing Sub-tasks: issue type id 5, parent = the Story key, label flask-capstone,
+         summaries "Backend", "Frontend", "DB" and "Tests".
+      4. If a call fails, retry once. If it still fails, report the exact error text and the issues already created.
+
+      RULES: Never modify issues without the label flask-capstone (except adding the label to EPMCDMETST-82425).
+      Never ask the human a question. If something is unclear, choose the most sensible option, state it in the output, and continue.
+      OUTPUT: a table with Key, Summary, Issue type, Parent or Epic, URL, and a list of anything that failed.
+      If you are blocked, do not ask the human a question. Output a section titled BLOCKED with the exact error message and the step that failed, then stop.
+    next:
+      state_id: Plan_assistant
+    output_schema: ''
+    interrupt_before: true
+    finish_iteration: false
+    resolve_dynamic_values_in_prompt: true
+    result_as_human_message: true
+  - id: Plan_assistant
+    assistant_id: assistant_8
+    task: |
+      [WORKFLOW MODE - PLAN] The JIRA stories above were reviewed by a human.
+      Repo: abdulrasheedshaik19/Flask-Task-Manager, base branch main.
+      Create branch plan/epmcdmetst-implementation-plan and commit docs/implementation-plan.md covering:
+      scope, JIRA keys (use the real keys from the context above, Epic EPMCDMETST-82425), sequencing, files impacted, DB changes
+      (including init_db.py and migrate_db.py), risks, test approach, build and local deployment approach on Windows, rollout.
+      Open a Pull Request to main titled "Implementation plan for EPMCDMETST enhancements".
+      Output the PR URL and the plan summary. Do not write application code.
+      If you cannot open a Pull Request with your tools, say so clearly and give the compare URL instead.
+      If you are blocked, do not ask the human a question. Output a section titled BLOCKED with the exact error message and the step that failed, then stop.
+    next:
+      state_id: Design_assistant
+    output_schema: ''
+    interrupt_before: true
+    finish_iteration: false
+    resolve_dynamic_values_in_prompt: true
+    result_as_human_message: true
+  - id: Design_assistant
+    assistant_id: assistant_2
+    task: |
+      [WORKFLOW MODE - DESIGN] The plan PR above was reviewed by a human.
+      Using the approved JIRA stories and plan, create and publish to Confluence space FlaskTaskM
+      (https://epam-team-iww3jyyl.atlassian.net/wiki/spaces/FlaskTaskM) these four separate pages:
+      1) Architecture (with a Mermaid diagram in a code block plus a plain-text component list),
+      2) High Level Design, 3) Low Level Design (classes, sequence diagrams, DB schema, route contracts),
+      4) Wireframes (ASCII mockups for each changed screen: task list with search/filter/pagination, add/edit with status/priority/due date).
+      Add the JIRA keys to each page and add a JIRA comment with the page links on the Epic EPMCDMETST-82425.
+      Output the Confluence page URLs.
+      If you are blocked, do not ask the human a question. Output a section titled BLOCKED with the exact error message and the step that failed, then stop.
+    next:
+      state_id: Dev_assistant
+    output_schema: ''
+    interrupt_before: true
+    finish_iteration: false
+    resolve_dynamic_values_in_prompt: true
+    result_as_human_message: true
+  - id: Dev_assistant
+    assistant_id: assistant_3
+    task: |
+      [WORKFLOW MODE - DEV HANDOFF TO CLAUDE CODE CLI] The design above was reviewed by a human.
+      Do NOT write application code in this step; code is written by a human using codemie-claude.
+      1) Create branch feature/flask-enhancements-v1 from main.
+      2) Commit docs/dev-handoff.md to that branch. It must contain these sections:
+         A) JIRA keys with acceptance criteria and the Confluence design links.
+         B) Commit convention: one small commit per change, message prefix is the JIRA key, e.g. EPMCDMETST-123: message.
+         C) Application changes: SECRET_KEY from the environment (with a clearly marked dev-only fallback), duplicate title handling with a
+            flash message, delete route /delete/<int:task_id>, clean requirements.txt, new Task fields status, priority and due_date,
+            consistent date handling, search, status filter and pagination in index(), updated forms and templates.
+            Verify every template that submits data wraps its fields in a form tag with method POST and a csrf token; add it if missing.
+         D) Test hooks: give every form field, button and the search box a stable id or data-testid attribute so Playwright tests are stable.
+         E) init_db.py in the repo root: creates tables if missing using the Flask app context, safe to run repeatedly.
+         F) migrate_db.py in the repo root: idempotent SQLite migration. Back up the database file first, use PRAGMA table_info to check
+            columns, add status, priority and due_date with ALTER TABLE only when missing, keep existing rows with sensible defaults,
+            print what it did. Find the database path from the SQLAlchemy engine or app config, never hard-code it
+            (Flask-SQLAlchemy 3.x places a relative sqlite file under the instance folder).
+         G) README.md: create or update with Setup, Database setup (init_db.py for a new install, migrate_db.py for an existing database,
+            Windows PowerShell commands), Run, Build, Test and Architecture sections. Keep any existing content.
+         H) The app must run on http://localhost:5000 with python app.py.
+      3) Do not push anything else. End with: DEV HANDOFF COMPLETE.
+      If you are blocked, do not ask the human a question. Output a section titled BLOCKED with the exact error message and the step that failed, then stop.
+    next:
+      state_id: Code_review_assistant
+    output_schema: ''
+    interrupt_before: true
+    finish_iteration: false
+    resolve_dynamic_values_in_prompt: true
+    result_as_human_message: true
+  - id: Code_review_assistant
+    assistant_id: assistant_4
+    task: |
+      [WORKFLOW MODE - CODE REVIEW] A human has implemented the code with codemie-claude and pushed it to
+      feature/flask-enhancements-v1 in abdulrasheedshaik19/Flask-Task-Manager.
+      Find the open Pull Request for that branch. If none exists, create one to main titled "Flask Task Manager enhancements".
+      Review the diff against docs/dev-handoff.md and against security (secret key, debug mode, CSRF, input validation, SQL injection),
+      quality, error handling, migration safety, Flask best practices and test gaps. Post inline comments and one summary comment
+      with a verdict on the PR.
+      Add a JIRA comment with the PR link on the related EPMCDMETST stories (label flask-capstone only) and update their statuses.
+      If no commits exist on the branch beyond docs/dev-handoff.md, say so and stop.
+      If you are blocked, do not ask the human a question. Output a section titled BLOCKED with the exact error message and the step that failed, then stop.
+    next:
+      state_id: QA_assistant
+    output_schema: ''
+    interrupt_before: true
+    finish_iteration: false
+    resolve_dynamic_values_in_prompt: true
+    result_as_human_message: true
+  - id: QA_assistant
+    assistant_id: assistant_5
+    task: |
+      [WORKFLOW MODE - TEST DESIGN] The code review above was reviewed by a human.
+      Read the code on feature/flask-enhancements-v1. Generate and commit to that branch:
+      1) tests/features/*.feature: Gherkin derived from the JIRA acceptance criteria.
+      2) tests/e2e/: Playwright for Python (pytest-playwright) tests, one test per Gherkin scenario, with the scenario name in the docstring.
+         Use BASE_URL from the environment with default http://localhost:5000. Tests must create their own data through the UI with
+         unique task titles (add a timestamp, because titles are unique) and must not assume existing rows.
+         Assume init_db.py and migrate_db.py have been run.
+      3) requirements-test.txt containing pytest, pytest-playwright and pytest-html.
+      4) tests/README.md with the exact PowerShell commands to produce reports/test-report.html and reports/junit.xml.
+      Publish the Test Strategy and Test Plan to Confluence space FlaskTaskM.
+      Create a JIRA test execution ticket in EPMCDMETST (issue type Task id 3, label flask-capstone, Epic Link customfield_14500 = EPMCDMETST-82425).
+      Do not claim the tests have been executed.
+      If you are blocked, do not ask the human a question. Output a section titled BLOCKED with the exact error message and the step that failed, then stop.
+    next:
+      state_id: Deploy_assistant
+    output_schema: ''
+    interrupt_before: true
+    finish_iteration: false
+    resolve_dynamic_values_in_prompt: true
+    result_as_human_message: true
+  - id: Deploy_assistant
+    assistant_id: assistant_6
+    task: |
+      [WORKFLOW MODE - BUILD AND DEPLOY SCRIPTS] Call list_branches_in_repo, confirm that feature/flask-enhancements-v1 exists,
+      call set_active_branch, then create or update each of: build.bat, build.sh, Makefile, .env.example, health_check.py,
+      deploy-local.ps1, deploy-local.sh, Dockerfile, docker-compose.yml, and .gitignore.
+      Rules: keep existing .gitignore entries, make sure __pycache__, venv and instance are ignored, and do NOT ignore reports/ or dist/.
+      build.bat and build.sh must: create a venv, install requirements.txt, check the Python files compile, run init_db.py, and package a
+      deployable artefact dist/flask-task-manager.zip (app code, templates, requirements.txt, init_db.py, migrate_db.py, README.md).
+      They must NOT run the Playwright tests, because those need the running app.
+      deploy-local.ps1 and deploy-local.sh must run init_db.py and migrate_db.py, start the app on http://localhost:5000, and run health_check.py.
+      Docker files are optional extras and must not be required for the build.
+      Never put secrets in files. Commit everything to feature/flask-enhancements-v1.
+      Then output the exact Windows PowerShell commands a human should run to build, deploy and run the Playwright tests.
+      Output DEPLOY PHASE COMPLETE only after all files are committed.
+      If you are blocked, do not ask the human a question. Output a section titled BLOCKED with the exact error message and the step that failed, then stop.
+    next:
+      state_id: QA_report_assistant
+    output_schema: ''
+    interrupt_before: true
+    finish_iteration: false
+    resolve_dynamic_values_in_prompt: true
+    result_as_human_message: true
+  - id: QA_report_assistant
+    assistant_id: assistant_5
+    task: |
+      [WORKFLOW MODE - TEST RESULTS] A human has built, deployed locally and executed the tests, and committed the results
+      under reports/ on feature/flask-enhancements-v1.
+      Read reports/junit.xml (primary source) and reports/test-report.html from that branch. If they do not exist, say so and stop.
+      Never fabricate results.
+      Publish a Test Execution Report to Confluence space FlaskTaskM with totals, pass/fail by scenario, failures, and the GitHub link to the report files.
+      Add a comment to the JIRA test execution ticket and the related stories (label flask-capstone only) with the results and the Confluence link, and update their status.
+      If you are blocked, do not ask the human a question. Output a section titled BLOCKED with the exact error message and the step that failed, then stop.
+    next:
+      state_id: Doc_assistant
+    output_schema: ''
+    interrupt_before: true
+    finish_iteration: false
+    resolve_dynamic_values_in_prompt: true
+    result_as_human_message: true
+  - id: Doc_assistant
+    assistant_id: assistant_7
+    task: |
+      [WORKFLOW MODE - DOCUMENTATION] All SDLC phases are complete. Using the outputs above and the real files on
+      feature/flask-enhancements-v1, generate CHANGELOG.md, an FRD and an API Reference.
+      README.md already exists: read it first and UPDATE it, keeping the Database setup, Setup, Run, Build and Test sections.
+      Add links to the JIRA keys, Confluence pages, PR and test report. Do not describe features that were not built.
+      Publish the FRD, API Reference and release notes to Confluence space FlaskTaskM, and update the Architecture, Design and
+      Wireframes pages if they changed. Commit README.md and CHANGELOG.md to feature/flask-enhancements-v1.
+      If you are blocked, do not ask the human a question. Output a section titled BLOCKED with the exact error message and the step that failed, then stop.
+    next:
+      state_id: end
+    output_schema: ''
+    interrupt_before: false
+    finish_iteration: false
+    resolve_dynamic_values_in_prompt: true
+    result_as_human_message: true
+
+meta_states:
+  - type: assistant
+    id: Ba_assistant
+    position:
+      x: 250
+      y: 0
+    is_connected: true
+    selected: false
+    measured:
+      width: 256
+      height: 67
+  - type: assistant
+    id: Requirement_assistant
+    position:
+      x: 570
+      y: 0
+    is_connected: true
+    selected: false
+    measured:
+      width: 256
+      height: 67
+  - type: assistant
+    id: Plan_assistant
+    position:
+      x: 890
+      y: 0
+    is_connected: true
+    selected: false
+    measured:
+      width: 256
+      height: 67
+  - type: assistant
+    id: Design_assistant
+    position:
+      x: 1210
+      y: 0
+    is_connected: true
+    selected: false
+    measured:
+      width: 256
+      height: 67
+  - type: assistant
+    id: Dev_assistant
+    position:
+      x: 1530
+      y: 0
+    is_connected: true
+    selected: false
+    measured:
+      width: 256
+      height: 67
+  - type: assistant
+    id: Code_review_assistant
+    position:
+      x: 250
+      y: 250
+    is_connected: true
+    selected: false
+    measured:
+      width: 256
+      height: 67
+  - type: assistant
+    id: QA_assistant
+    position:
+      x: 570
+      y: 250
+    is_connected: true
+    selected: false
+    measured:
+      width: 256
+      height: 67
+  - type: assistant
+    id: Deploy_assistant
+    position:
+      x: 890
+      y: 250
+    is_connected: true
+    selected: false
+    measured:
+      width: 256
+      height: 67
+  - type: assistant
+    id: QA_report_assistant
+    position:
+      x: 1210
+      y: 250
+    is_connected: true
+    selected: false
+    measured:
+      width: 256
+      height: 67
+  - type: assistant
+    id: Doc_assistant
+    position:
+      x: 1530
+      y: 250
+    is_connected: true
+    selected: false
+    measured:
+      width: 256
+      height: 67
+  - id: start
+    type: start
+    is_connected: false
+    position:
+      x: -130
+      y: 0
+    measured:
+      width: 256
+      height: 67
+    data: {}
+    selected: false
+  - id: end
+    type: end
+    is_connected: true
+    position:
+      x: 1850
+      y: 250
+    measured:
+      width: 256
+      height: 67
+    data: {}
+    selected: false

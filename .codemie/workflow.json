@@ -1,0 +1,17 @@
+{
+  "id": "04ceddb7-0512-43c4-9177-28f465a02b88",
+  "project": "abdulrasheed_shaik@epam.com",
+  "name": "Flask Task Manager - AI SDLC Capstone",
+  "description": "Agentic SDLC pipeline for the Flask Task Manager (abdulrasheedshaik19/Flask-Task-Manager). Analyses gaps, creates Jira epics and stories in EPMCDMETST (label flask-capstone), plans and designs the enhancements, hands off to Claude Code via CodeMie, reviews the PR, tests, builds, documents, with a human approval at each step.",
+  "mode": "Sequential",
+  "shared": false,
+  "icon_url": "",
+  "created_date": "2026-12-22T09:43:58.469527",
+  "update_date": "2026-12-22T12:25:41.837779",
+  "created_by": {
+    "user_id": "6b47e1d5-4f50-496c-a522-ac90885e4f5d",
+    "username": "abdulrasheed_shaik@epam.com",
+    "name": "Abdul Rasheed Shaik"
+  },
+  "headroom_config": null
+}
